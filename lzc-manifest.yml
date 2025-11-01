@@ -1,0 +1,162 @@
+# app 的唯一 id,上架到商店需要保证不要冲突,尽量使用开发者自己的域名作为后缀.
+package: cloud.lazycat.app.liu.zipkin
+# app 的版本
+version: 3.5.1
+
+name: Zipkin
+keyword: zipkin
+description: Zipkin is a distributed tracing system
+
+# 软件名称,会显示在启动器之类的地方
+locales:
+  zh:
+    name: Zipkin 分布式追踪系统
+    description: |
+      ## Zipkin 分布式追踪系统
+
+      Zipkin 官方网站：https://zipkin.io/
+
+      Zipkin 是一个分布式追踪系统，用于收集和分析微服务架构中的时序数据，帮助开发者排查延迟问题。它能够追踪请求在各个服务之间的调用链路，分析性能瓶颈，定位故障来源。
+
+      ## 主要功能
+
+      - 🔍 跟踪查询和分析：通过服务名、操作名、标签和持续时间查询追踪数据，深入了解服务调用的时间分布和成功率
+      - 📊 可视化仪表盘：提供单个追踪的可视化界面和依赖关系图，直观展示请求在应用间的流转路径
+      - 📡 灵活的数据收集：支持通过 HTTP、Kafka、gRPC、RabbitMQ、Apache Pulsar 等多种协议接收追踪数据
+      - 💾 持久化存储：内置 Elasticsearch 作为存储后端，确保追踪数据持久保存。也支持其他存储方案（Cassandra、内存存储等），可通过修改环境变量配置
+      - 🌐 完整的 UI 界面：提供 Web 界面查看追踪数据和依赖关系，支持错误路径识别
+
+      ## 使用说明
+
+      1. 部署后直接访问 Web 界面即可开始使用
+      2. 应用通过以下地址发送追踪数据：`https://zipkin.{box-name}.heiyu.space/api/v2/spans`
+      3. 通过 UI 查询和分析服务调用链路，定位性能问题
+      4. 可修改环境变量来切换存储后端（默认使用 Elasticsearch）
+
+      ## 快速测试
+
+      使用测试脚本快速验证 Zipkin 功能：
+      ```bash
+      curl -O https://raw.githubusercontent.com/lazycatapps/zipkin/main/test-zipkin.sh
+      chmod +x test-zipkin.sh
+      ./test-zipkin.sh
+      ```
+
+      **官方网站：** https://zipkin.io/
+      **仓库地址：** https://github.com/lazycatapps/zipkin.git
+
+  en:
+    name: Zipkin
+    description: |
+      ## Zipkin Distributed Tracing System
+
+      Zipkin official website: https://zipkin.io/
+
+      Zipkin is a distributed tracing system that helps gather timing data needed to troubleshoot latency problems in service architectures. It tracks request flows across microservices, analyzes performance bottlenecks, and identifies fault sources.
+
+      ## Main Features
+
+      - 🔍 Trace Lookup & Analysis: Query traces by service, operation name, tags, and duration to understand time distribution and success rates
+      - 📊 Visual Dashboards: View individual traces and dependency diagrams showing request flow between applications
+      - 📡 Flexible Data Collection: Accept trace data via HTTP, Kafka, gRPC, RabbitMQ, Apache Pulsar, and more
+      - 💾 Persistent Storage: Built-in Elasticsearch for persistent data storage. Also supports other backends (Cassandra, in-memory, etc.) configurable via environment variables
+      - 🌐 Complete UI Interface: Web UI for viewing traces and dependencies, with error path identification
+
+      ## Getting Started
+
+      1. Access the web interface directly after deployment
+      2. Applications send trace data to: `https://zipkin.{box-name}.heiyu.space/api/v2/spans`
+      3. Query and analyze service call chains through UI to identify performance issues
+      4. Modify environment variables to switch storage backends (Elasticsearch by default)
+
+      ## Quick Test
+
+      Verify Zipkin functionality using the test script:
+      ```bash
+      curl -O https://raw.githubusercontent.com/lazycatapps/zipkin/main/test-zipkin.sh
+      chmod +x test-zipkin.sh
+      ./test-zipkin.sh
+      ```
+
+      **Official Website:** https://zipkin.io/
+      **Repository:** https://github.com/lazycatapps/zipkin.git
+
+# 软件本身的 license
+license: https://github.com/openzipkin/zipkin?tab=Apache-2.0-1-ov-file#readme
+
+# 软件的主页,会在商店等地方体现
+homepage: https://github.com/openzipkin/zipkin
+
+# lpk 的作者,会在商店等地方体现
+author: liu
+
+# application 作为一个特殊的 container 运行，对应的 service 名称为固定的`app`， 其他 service 可以通过此名称与 app 进行通讯
+application:
+  #是否存在后台任务， 若存在则系统不会对此 app 进行主动休眠等操作
+  background_task: true
+
+  # 期望的 app 域名，如果系统中已经有对应域名则会提示用户选择其他域名。 最终 app 分配到的域名以/lzcapp/run/app.subdomain 为准
+  subdomain: zipkin
+
+  routes:
+    - /=http://zipkin:9411/
+
+  # 健康检测 (开发阶段可设 disable)
+  health_check:
+    test_url: http://zipkin:9411            # HTTP URL 检测 (application 专用)
+    start_period: 120s                      # 启动等待时间
+    disable: false                          # 禁用健康检测
+
+  # 无需登录即可访问的路径
+  public_path:
+    - /
+
+  # 是否启用多实例
+  multi_instance: false
+
+services:
+
+  zipkin:
+    # lzc-cli appstore copy-image ghcr.io/openzipkin/zipkin-slim:latest
+    image: registry.lazycat.cloud/liu/openzipkin/zipkin-slim:4a6d3a986d8272b0
+    environment:
+      - STORAGE_TYPE=elasticsearch
+      - ES_HOSTS=http://elasticsearch:9200
+      - ES_INDEX=zipkin
+    depends_on:
+      - elasticsearch
+
+  elasticsearch:
+    # lzc-cli appstore copy-image docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    image: registry.lazycat.cloud/liu/elasticsearch/elasticsearch:bd1675510c145343
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    binds:
+      - /lzcapp/var/elasticsearch:/usr/share/elasticsearch/data
+    depends_on:
+      - init-config
+    # 健康检测 (开发阶段可设 disable)
+    health_check:
+      test_url: http://localhost:9200         # HTTP URL 检测 (application 专用)
+      start_period: 60s                       # 启动等待时间
+      disable: false                          # 禁用健康检测
+
+  init-config:
+    # lzc-cli appstore copy-image alpine:latest
+    image: registry.lazycat.cloud/liu/library/alpine:fa375aa75442b364
+    setup_script: |
+      chmod 777 /usr/share/elasticsearch/data
+      # Create a marker file to indicate initialization is complete
+      touch /tmp/init-complete
+
+      sleep infinity
+    binds:
+      - /lzcapp/var/elasticsearch:/usr/share/elasticsearch/data
+    health_check:
+      test:
+        - CMD
+        - test
+        - -f
+        - /tmp/init-complete
